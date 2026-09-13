@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StoryPulse — Personal AI Communication Coach</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+  <!-- Top App Header -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-icon">SP</div>
+      <div>
+        <div class="brand-title">StoryPulse</div>
+        <div class="brand-subtitle">Evidence-Based AI Communication Coach</div>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-tabs">
+      <button class="nav-tab active" data-target="presentation">
+        <span>🎙️ Presentation</span>
+      </button>
+      <button class="nav-tab" data-target="story">
+        <span>📖 Story Lab</span>
+      </button>
+      <button class="nav-tab" data-target="roleplay">
+        <span>💬 Role-Play</span>
+      </button>
+      <button class="nav-tab" data-target="wit">
+        <span>💡 Wit Lab</span>
+      </button>
+      <button class="nav-tab" data-target="history">
+        <span>📈 Progress & Baseline</span>
+      </button>
+    </nav>
+
+    <!-- Header Actions -->
+    <div class="header-actions">
+      <div class="user-badge">
+        <span>👤</span>
+        <span>Adithya • Dremio PSE</span>
+      </div>
+      <button class="btn-icon" id="btnToggleTheme" title="Toggle Theme">☀️</button>
+      <button class="btn-icon" id="btnOpenSettings" title="Settings">⚙️</button>
+    </div>
+  </header>
+
+  <!-- Main Application Container -->
+  <main class="main-content">
+
+    <!-- TAB 1: PRESENTATION REHEARSAL -->
+    <section id="tab-presentation" class="tab-pane active">
+
+      <!-- TOP ORATOR SUBHEADER & CONTROL BAR (Image 1) -->
+      <div class="orator-header" style="border-radius:12px 12px 0 0; margin-bottom:0;">
+        <div class="orator-brand">
+          <div class="orator-logo-icon">⚡</div>
+          <div>
+            <div class="orator-title-wrap">
+              <span class="orator-title">STORYPULSE</span>
+              <span class="badge-pill badge-ai">AI COACH</span>
+              <span class="badge-pill badge-mode">MODE: STAGE</span>
+            </div>
+            <div class="orator-goal-text">Goal: Make this keynote unforgettable and hold 500 people with story and technical authority.</div>
+          </div>
+        </div>
+
+        <div class="orator-actions">
+          <div class="timer-pill">
+            <span class="timer-dot"></span>
+            <span id="oratorTimer">00:00</span>
+          </div>
+          <button class="btn-drill" id="btnOratorSpontaneousDrill">
+            <span>⚡ Spontaneous Drill</span>
+          </button>
+          <button class="btn-config" id="btnOratorConfig">
+            <span>⚙ Config</span>
+          </button>
+          <button class="btn-start-speaking" id="btnOratorStartSpeaking">
+            <span>🎙 Start Speaking</span>
+          </button>
+          <button class="btn-end-score" id="btnOratorEndScore">
+            <span>🛑 End & Score</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 5-COLUMN TELEMETRY HEADER BAR (Image 1) -->
+      <div class="telemetry-row">
+        <!-- Metric 1: Speech Pace -->
+        <div class="telemetry-card">
+          <div class="telemetry-card-header">
+            <span>Speech Pace</span>
+            <span id="paceStatusTag" class="telemetry-status-tag calm">Ready to speak</span>
+          </div>
+          <div class="telemetry-main-val">
+            <span id="paceWpmVal">0</span> <span style="font-size:0.75rem; font-weight:600; color:#64748b;">WPM (target: 130–160)</span>
+          </div>
+          <div class="telemetry-bar-track">
+            <div id="paceBarFill" class="telemetry-bar-fill" style="width:0%; background:#38bdf8;"></div>
+          </div>
+        </div>
+
+        <!-- Metric 2: Fillers Used -->
+        <div class="telemetry-card">
+          <div class="telemetry-card-header">
+            <span>Fillers Used</span>
+            <span id="fillerPctVal" class="telemetry-status-tag calm">0.0%</span>
+          </div>
+          <div class="telemetry-main-val">
+            <span id="fillerCountVal">0</span> <span style="font-size:0.75rem; font-weight:600; color:#64748b;">detected</span>
+          </div>
+          <div id="fillerSubtext" class="telemetry-sub-val">Zero fillers detected</div>
+        </div>
+
+        <!-- Metric 3: Pause Timer -->
+        <div class="telemetry-card">
+          <div class="telemetry-card-header">
+            <span>Pause Timer</span>
+            <span id="pauseStatusTag" class="telemetry-status-tag calm">Deliberate silence</span>
+          </div>
+          <div class="telemetry-main-val">
+            <span id="pauseVal">0.0s</span> <span style="font-size:0.75rem; font-weight:600; color:#64748b;">current gap</span>
+          </div>
+          <div id="pauseSubtext" class="telemetry-sub-val">Natural speech flow</div>
+        </div>
+
+        <!-- Metric 4: Mic Energy -->
+        <div class="telemetry-card">
+          <div class="telemetry-card-header">
+            <span>Mic Energy</span>
+            <span id="micEnergyPct" class="telemetry-status-tag good">21%</span>
+          </div>
+          <div class="telemetry-main-val" style="color:#10b981;">
+            <span id="micStatusText">Active</span> <span style="font-size:0.75rem; font-weight:600; color:#64748b;">vocal signal</span>
+          </div>
+          <div class="telemetry-bar-track">
+            <div id="micEnergyBarFill" class="telemetry-bar-fill" style="width:25%; background:#10b981;"></div>
+          </div>
+        </div>
+
+        <!-- Metric 5: Room Attention -->
+        <div class="telemetry-card">
+          <div class="telemetry-card-header">
+            <span>Room Attention</span>
+            <span class="telemetry-status-tag calm">Simulated</span>
+          </div>
+          <div class="telemetry-main-val" style="color:#f43f5e;">
+            <span id="attentionStatusVal">● READY</span>
+          </div>
+          <div id="wordCountSubtext" class="telemetry-sub-val">Total words spoken: 0</div>
+        </div>
+      </div>
+
+      <!-- REAL-TIME LIVE COACHING ALERT (Image 1) -->
+      <div id="liveCoachingAlert" class="live-coaching-alert">
+        <div class="alert-warning-icon">⚠️</div>
+        <div class="alert-body">
+          <div class="alert-tags">
+            <span id="alertPillTag" class="alert-pill">WEAK HOOK</span>
+            <span id="alertPriorityTag" class="alert-priority">ENGAGEMENT • PRIORITY: HIGH</span>
+          </div>
+          <div id="alertHeadline" class="alert-headline">Stop. That's a generic opening. You have 500 people. Give them a reason to listen NOW.</div>
+          <div id="alertDesc" class="alert-desc">Starting with 'Today we are going to talk about...' is predictable and doesn't create immediate interest or stakes for the audience.</div>
+          <div class="alert-instruction">
+            <span>💬</span>
+            <span id="alertInstructionText"><strong>Retry Instruction:</strong> How can you start with a question, a bold statement, a surprising fact, or a personal story that immediately grabs attention and hints at the stakes without explicitly saying 'I'm going to talk about'?</span>
+          </div>
+          <button class="btn-retry-loop" id="btnEnterRetryLoop">
+            <span>🔄 Enter Retry Loop (#13)</span>
+          </button>
+        </div>
+        <button class="alert-close" id="btnDismissAlert">✕</button>
+      </div>
+
+      <!-- TWO-COLUMN STAGE GRID (Image 1) -->
+      <div class="stage-grid">
+        <!-- Left: Stage Presence & Vision -->
+        <div class="stage-vision-panel">
+          <div class="panel-header">
+            <span>👁 STAGE PRESENCE & VISION</span>
+            <button class="btn-config" style="padding:0.25rem 0.5rem; font-size:0.72rem;" id="btnToggleOratorVideo">
+              📹 Stop Video
+            </button>
+          </div>
+
+          <div class="video-container">
+            <video id="oratorVideo" class="video-element" autoplay playsinline muted></video>
+            
+            <div class="vision-cues-badge">
+              <span class="cue-dot" style="background:#10b981;"></span>
+              <span>LIVE VISION CUES</span>
+            </div>
+
+            <div class="vision-posture-badge">
+              <span>🧘 <span id="oratorPostureText">Stable Posture / Upright Presence</span></span>
+              <span style="font-size:0.68rem; color:#94a3b8;">Observable signal</span>
+            </div>
+          </div>
+
+          <div class="delivery-rule-card">
+            ⚡ <strong>Delivery Rule:</strong> Never drop eye contact when delivering your core takeaway or conclusion.
+          </div>
+        </div>
+
+        <!-- Right: Live Speech Stream -->
+        <div class="speech-stream-panel">
+          <div class="speech-stream-header">
+            <div class="panel-header" style="width:100%;">
+              <div style="display:flex; align-items:center; gap:0.5rem;">
+                <span>💬 LIVE SPEECH STREAM</span>
+                <span id="chunksCountBadge" class="badge-pill" style="background:rgba(255,255,255,0.08); color:#94a3b8;">0 chunks</span>
+              </div>
+              <button class="btn-config" style="padding:0.25rem 0.5rem; font-size:0.72rem;" id="btnCopyOratorTranscript">
+                📋 Copy
+              </button>
+            </div>
+          </div>
+
+          <!-- Timestamped Chunks Feed -->
+          <div id="oratorSpeechChunks" class="speech-chunks-container">
+            <div class="speech-chunk-item">
+              <div class="speech-chunk-time">08:04:44 PM</div>
+              <div class="speech-chunk-text">so today we are going to talk about 3 years so</div>
+            </div>
+            <div class="speech-chunk-item">
+              <div class="speech-chunk-time">08:04:51 PM</div>
+              <div class="speech-chunk-text">I feel we should be very aware of what we are trying to do</div>
+            </div>
+          </div>
+
+          <!-- Bottom Evaluation Input Bar -->
+          <div class="speech-input-bar">
+            <input type="text" id="oratorManualInput" placeholder="Or type/paste a line to test against the coach...">
+            <button class="btn-evaluate" id="btnOratorEvaluateLine">
+              <span>✈ Evaluate</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+
+    <!-- TAB 2: STORY LAB -->
+    <section id="tab-story" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>📖</span> Story Lab Studio</h2>
+            <div class="card-desc">Build memorable technical stories using the 6-Part Framework: Hook, Context, Tension, Turn, Meaning, Callback.</div>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <select id="storyTemplateSelect" class="form-control" style="width:280px; padding:0.4rem;">
+              <option value="">Load Sample Dremio Story...</option>
+              <option value="dremio_oom">2:00 AM Reflection OOM Incident</option>
+              <option value="slow_reflection">Slow Reflection Schema Mismatch</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Your Technical Story (Speak via Microphone or Type)</label>
+          <textarea id="storyTextInput" class="form-control" style="min-height:150px;" placeholder="Tell your story here. For example: At 2:00 AM on a Friday, our largest client reported their executive dashboard was frozen..."></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <button class="btn btn-secondary" id="btnStoryRecord">
+            <span>🎙️ Record Story via Mic</span>
+          </button>
+          <button class="btn btn-primary" id="btnStoryAnalyze">
+            <span>⚡ Evaluate 6-Part Framework</span>
+          </button>
+        </div>
+
+        <!-- Story Results Container -->
+        <div id="storyAnalysisResult"></div>
+      </div>
+    </section>
+
+
+    <!-- TAB 3: CONVERSATION ROLE-PLAY -->
+    <section id="tab-roleplay" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>💬</span> Realistic Conversation Role-Play</h2>
+            <div class="card-desc">Simulate difficult customer calls, skeptical colleagues, and executive updates with realistic friction and pushback.</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:1rem;">
+            <label style="font-size:0.8rem; display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+              <input type="checkbox" id="toggleInterruptionMode">
+              <span style="font-weight:600;">Interruption Mode Drill</span>
+            </label>
+            <label style="font-size:0.8rem; display:flex; align-items:center; gap:0.4rem; cursor:pointer;">
+              <input type="checkbox" id="toggleRoleplayTts" checked>
+              <span style="font-weight:600;">Spoken Persona Voice (TTS)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-bottom:1rem;">
+          <div>
+            <label class="form-label">Select Simulation Scenario</label>
+            <select id="roleplayPersonaSelect" class="form-control"></select>
+          </div>
+          <div id="roleplayCriteriaBox" style="background:var(--bg-primary); border:1px solid var(--border-color); border-radius:var(--radius-sm); padding:0.75rem;"></div>
+        </div>
+
+        <div id="interruptionModeNotice" style="display:none; background:rgba(244, 63, 94, 0.15); border:1px solid var(--accent-rose); border-radius:var(--radius-sm); padding:0.5rem 0.75rem; font-size:0.8rem; color:var(--accent-rose); margin-bottom:1rem;">
+          ⚡ <strong>Interruption Mode Enabled:</strong> The coach will flag long rambles or missing BLUF immediately during dialogue turns.
+        </div>
+
+        <!-- Chat Feed -->
+        <div id="roleplayChatFeed" class="chat-container"></div>
+
+        <!-- User Input Area -->
+        <div class="form-group">
+          <textarea id="roleplayUserInput" class="form-control" style="min-height:75px;" placeholder="Type or speak your reply to the customer / colleague... (Press Enter to send)"></textarea>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <button class="btn btn-secondary" id="btnRoleplayRecord">
+            <span>🎙️ Speak Reply</span>
+          </button>
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn btn-secondary" id="btnRoleplayReset">Reset Conversation</button>
+            <button class="btn btn-primary" id="btnRoleplaySend">Send Response ➔</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+
+    <!-- TAB 4: WIT LAB -->
+    <section id="tab-wit" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>💡</span> The Wit Lab</h2>
+            <div class="card-desc">Develop authentic, context-appropriate conversational wit without forcing jokes or targeting individuals.</div>
+          </div>
+          <select id="witPromptSelect" class="form-control" style="width:280px; padding:0.4rem;">
+            <option value="">Load Sample Technical Situation...</option>
+            <option value="cluster_oom">Cluster OOM during executive demo</option>
+            <option value="slow_query">Single unoptimized SQL consuming 95% CPU</option>
+            <option value="impossible_sla">Client demanding impossible sub-second SLA</option>
+            <option value="reboot_suggestion">Client constantly rebooting nodes</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Enter a Statement, Complaint, or Technical Frustration</label>
+          <textarea id="witStatementInput" class="form-control" style="min-height:90px;" placeholder="e.g. The cluster crashed because the heap size was set too low, and queries started spilling uncontrollably."></textarea>
+        </div>
+
+        <button class="btn btn-primary" id="btnWitGenerate">
+          <span>⚡ Generate Safe, Witty & Bold Tiers</span>
+        </button>
+
+        <div id="witResultsContainer"></div>
+      </div>
+    </section>
+
+
+    <!-- TAB 5: PROGRESS & BASELINE -->
+    <section id="tab-history" class="tab-pane">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title"><span>📈</span> Adithya's Communication Baseline & Trajectory</h2>
+            <div class="card-desc">Track progress against your own historical baseline—never an artificial or generic standard.</div>
+          </div>
+          <span class="user-badge">Persistent Baseline</span>
+        </div>
+
+        <div class="grid-4" style="margin-bottom:1.5rem;">
+          <div class="metric-box">
+            <div class="metric-val" id="baselineWpm">138 WPM</div>
+            <div class="metric-label">Historical Average WPM</div>
+            <div class="metric-delta good">Optimal: 125–145</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val" id="baselineFillers">3.2 / min</div>
+            <div class="metric-label">Historical Filler Density</div>
+            <div class="metric-delta good">Down from 5.4</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val" id="baselineReadability">71 Score</div>
+            <div class="metric-label">Average Readability</div>
+            <div class="metric-delta good">High Intelligibility</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-val" id="baselineSentenceLen">18.2 words</div>
+            <div class="metric-label">Avg Sentence Length</div>
+            <div class="metric-delta good">Concise Thought Units</div>
+          </div>
+        </div>
+
+        <h3 style="font-size:1.1rem; font-weight:700; margin-bottom:1rem;">Recorded Practice Sessions</h3>
+        <div id="sessionHistoryList"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- MODAL: THE RETRY LOOP (Image 2) -->
+  <div id="retryLoopModal" class="retry-modal-backdrop">
+    <div class="retry-modal-box">
+      <div class="retry-modal-header">
+        <div>
+          <div class="retry-title">
+            <span>🔄 THE RETRY LOOP</span>
+            <span class="badge-rule">RULE #13</span>
+          </div>
+          <div class="retry-subtitle">Master the moment by repeating it with the right principle</div>
+        </div>
+        <button class="alert-close" id="btnCloseRetryLoop">✕</button>
+      </div>
+
+      <!-- Identified Flaw Card -->
+      <div class="retry-flaw-card">
+        <div class="flaw-tag">
+          <span>⚠️</span>
+          <span id="retryFlawTag">IDENTIFIED FLAW: WEAK HOOK</span>
+        </div>
+        <div id="retryFlawDesc" class="flaw-text">
+          Start with a hook that grabs attention immediately. What's the surprising truth, the urgent problem, or the big question?
+        </div>
+        <div class="coach-instruction-box">
+          <strong>Coach Instruction:</strong> <span id="retryCoachInstruction">How would you open this keynote to immediately capture the attention of 500 decision-makers? Give me a hook that makes them lean in.</span>
+        </div>
+      </div>
+
+      <!-- Attempt 1 vs Attempt 2 Columns -->
+      <div class="retry-columns-grid">
+        <div class="retry-col-box">
+          <div class="retry-col-title">ATTEMPT 1 (BEFORE)</div>
+          <div id="retryAttempt1Display" class="retry-attempt-1-text">
+            "I feel we should be very aware of what we are trying to do"
+          </div>
+        </div>
+
+        <div class="retry-col-box">
+          <div class="retry-col-title">ATTEMPT 2 (DELIVER REVISION)</div>
+          <textarea id="retryAttempt2Input" class="retry-textarea" placeholder="Speak or type your second attempt here applying the instruction..."></textarea>
+          <div style="display:flex; justify-content:space-between; margin-top:0.5rem;">
+            <button class="btn-config" style="padding:0.25rem 0.6rem; font-size:0.75rem;" id="btnRecordRetryAttempt2">
+              🎙️ Speak
+            </button>
+            <span style="font-size:0.7rem; color:#64748b;" id="retrySpeechStatus">Ready to record</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Action -->
+      <button class="btn-compare-attempts" id="btnRunRetryComparison">
+        <span>➔ Compare Attempt 1 vs Attempt 2</span>
+      </button>
+
+      <!-- Results Container -->
+      <div id="retryComparisonResultContainer" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SESSION CONFIGURATION (Image 2 - media_1789310207305.png) -->
+  <div id="sessionConfigModal" class="modal-backdrop">
+    <div class="config-modal-box">
+      <div class="card-header" style="margin-bottom:1rem; border-bottom:1px solid rgba(255,255,255,0.08);">
+        <div>
+          <h3 style="font-weight:800; font-size:1.15rem; color:#fff; display:flex; align-items:center; gap:0.5rem;">
+            <span>📊</span> Session Configuration
+          </h3>
+          <div class="card-desc">Configure communication mode, goal, and target audience</div>
+        </div>
+        <button class="alert-close" id="btnCloseSessionConfig">✕</button>
+      </div>
+
+      <div style="font-size:0.75rem; font-weight:800; color:#94a3b8; letter-spacing:0.05em; margin-bottom:0.4rem;">
+        1. SELECT ENVIRONMENT MODE (#17)
+      </div>
+
+      <div class="env-modes-grid" id="envModesGrid">
+        <!-- Mode 1: STAGE -->
+        <div class="env-mode-card selected" data-mode="STAGE">
+          <div class="env-mode-check">✓</div>
+          <div class="env-mode-title">STAGE</div>
+          <div class="env-mode-quote">Would 500 people stay with this?</div>
+          <div class="env-mode-desc">Optimizes for hooks, audience energy, big storytelling, pauses, vocal dynamics, and presence.</div>
+        </div>
+
+        <!-- Mode 2: PODCAST -->
+        <div class="env-mode-card" data-mode="PODCAST">
+          <div class="env-mode-check">✓</div>
+          <div class="env-mode-title">PODCAST</div>
+          <div class="env-mode-quote">Would someone clip this answer?</div>
+          <div class="env-mode-desc">Optimizes for conversational depth, non-generic anecdotes, vulnerability, and quotable points.</div>
+        </div>
+
+        <!-- Mode 3: INTERVIEW -->
+        <div class="env-mode-card" data-mode="INTERVIEW">
+          <div class="env-mode-check">✓</div>
+          <div class="env-mode-title">INTERVIEW</div>
+          <div class="env-mode-quote">Structured, confident & concise</div>
+          <div class="env-mode-desc">Optimizes for STAR method, Point -> Evidence -> Result, credibility, and thinking under pressure.</div>
+        </div>
+
+        <!-- Mode 4: MEETING -->
+        <div class="env-mode-card" data-mode="MEETING">
+          <div class="env-mode-check">✓</div>
+          <div class="env-mode-title">MEETING</div>
+          <div class="env-mode-quote">What does the room need to decide?</div>
+          <div class="env-mode-desc">Optimizes for brevity, authority, clear recommendations, business impact, and reduced rambling.</div>
+        </div>
+
+        <!-- Mode 5: SALES -->
+        <div class="env-mode-card" data-mode="SALES">
+          <div class="env-mode-check">✓</div>
+          <div class="env-mode-title">SALES</div>
+          <div class="env-mode-quote">Customer language over product pitching</div>
+          <div class="env-mode-desc">Optimizes for discovering pain points, business consequences, active listening, and proof.</div>
+        </div>
+
+        <!-- Mode 6: REEL / CAMERA -->
+        <div class="env-mode-card" data-mode="REEL / CAMERA">
+          <div class="env-mode-check">✓</div>
+          <div class="env-mode-title">REEL / CAMERA</div>
+          <div class="env-mode-quote">First 1-3 seconds hook & retention</div>
+          <div class="env-mode-desc">Optimizes for rapid hook curiosity, high information density, short punchy sentences, and final payoff.</div>
+        </div>
+
+        <!-- Mode 7: DEBATE -->
+        <div class="env-mode-card" data-mode="DEBATE" style="grid-column: span 2;">
+          <div class="env-mode-check">✓</div>
+          <div class="env-mode-title">DEBATE</div>
+          <div class="env-mode-quote">Clarity, credibility & persuasive reframing</div>
+          <div class="env-mode-desc">Optimizes for identifying assumptions, concise counters, strategic wit, and composure under pushback.</div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" style="font-size:0.75rem; font-weight:800; color:#94a3b8; letter-spacing:0.05em;">
+          2. SESSION OBJECTIVE (#28)
+        </label>
+        <input type="text" id="configSessionObjective" class="form-control" value="Make this keynote unforgettable and hold 500 people with story and stakes">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" style="font-size:0.75rem; font-weight:800; color:#94a3b8; letter-spacing:0.05em;">
+          3. TARGET AUDIENCE (#26)
+        </label>
+        <input type="text" id="configTargetAudience" class="form-control" value="Broad conference audience & decision makers">
+      </div>
+
+      <div class="pressure-mode-card">
+        <div class="pressure-mode-info">
+          <div class="pressure-icon">🔥</div>
+          <div>
+            <div style="font-size:0.85rem; font-weight:800; color:#fff;">Pressure Mode (#19)</div>
+            <div style="font-size:0.75rem; color:#94a3b8;">Simulate skeptical executive or hostile interviewer standards</div>
+          </div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="togglePressureMode">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:0.75rem; margin-top:1.5rem;">
+        <button class="btn btn-primary" id="btnSaveSessionConfig" style="width:100%;">
+          Apply Session Configuration
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SESSION DIAGNOSTIC SCORECARD (Image 1 - media_1789310180265.png) -->
+  <div id="sessionScorecardModal" class="modal-backdrop">
+    <div class="scorecard-modal-box">
+      <div class="card-header" style="margin-bottom:1rem; border-bottom:1px solid rgba(255,255,255,0.08);">
+        <div>
+          <div style="display:flex; align-items:center; gap:0.6rem;">
+            <span style="font-size:1.2rem;">🏅</span>
+            <span style="font-size:1.15rem; font-weight:900; color:#fff; letter-spacing:0.04em;">SESSION DIAGNOSTIC SCORECARD</span>
+            <span class="badge-rule">SECTIONS 30–32</span>
+          </div>
+          <div id="scorecardMetaSubtitle" style="font-size:0.8rem; color:#94a3b8; margin-top:0.25rem;">
+            Mode: STAGE • Duration: 0m • Words: 25 • Fillers: 0
+          </div>
+        </div>
+        <div style="display:flex; gap:0.5rem; align-items:center;">
+          <button class="btn-config" style="padding:0.35rem 0.75rem; font-size:0.75rem;" id="btnExportScorecardJson">
+            💾 Export JSON
+          </button>
+          <button class="alert-close" id="btnCloseScorecardModal">✕</button>
+        </div>
+      </div>
+
+      <!-- Overview Paragraph -->
+      <div id="scorecardOverviewText" class="scorecard-banner">
+        Session analysis: The opening required sharpening to establish immediate stakes and hold audience attention. No substantive storytelling or technical resolution was reached before stopping.
+      </div>
+
+      <!-- Section 1: The Story Memory Test (#4) -->
+      <div class="memory-test-card">
+        <div class="memory-test-title">
+          <span>☆</span> THE STORY MEMORY TEST (#4)
+        </div>
+        <div style="font-size:0.78rem; font-weight:700; color:#cbd5e1; margin-bottom:0.4rem;">What the audience will actually remember tomorrow:</div>
+        <ul id="scorecardMemoryBullets" class="memory-bullet-list">
+          <li>Nothing specific about the technical topic.</li>
+          <li>Perhaps a speaker who was warming up to start their presentation.</li>
+        </ul>
+        <div id="scorecardAlignmentText" class="message-memory-alignment">
+          <strong>Message vs Memory Alignment:</strong> The speaker intended to introduce a topic about their engineering work. The audience will likely remember nothing of substance, only a generic opening that failed to create curiosity.
+        </div>
+      </div>
+
+      <!-- Section 2: Split Review (Best Line vs Biggest Problem) -->
+      <div class="split-review-grid">
+        <div class="best-line-card">
+          <div class="diagnostic-subheading" style="color:#34d399;">★ BEST SPOKEN LINE (#24)</div>
+          <div id="scorecardBestLine" style="font-size:0.85rem; font-style:italic; color:#f8fafc; margin-bottom:0.75rem;">
+            "N/A - No lines stood out for their impact or memorability."
+          </div>
+          <div class="diagnostic-subheading" style="color:#94a3b8;">STRONGEST MOMENT</div>
+          <div id="scorecardStrongestMoment" style="font-size:0.78rem; color:#94a3b8; line-height:1.5;">
+            The session was paused early. Take a clear stance in your opening 10 seconds to create high-impact moments.
+          </div>
+        </div>
+
+        <div class="biggest-problem-card">
+          <div class="diagnostic-subheading" style="color:#fb7185;">⚠️ BIGGEST PROBLEM (#29)</div>
+          <div id="scorecardBiggestProblem" style="font-size:0.82rem; color:#f8fafc; line-height:1.5; margin-bottom:0.75rem;">
+            Delay in establishing an engaging hook and immediate relevance. For a high-stakes keynote, leading with generic filler prevents the audience from leaning in.
+          </div>
+          <div class="diagnostic-subheading" style="color:#fbbf24;">💡 MISSED LEVERAGE OPPORTUNITY</div>
+          <div id="scorecardMissedOpportunity" style="font-size:0.78rem; color:#fcd34d; line-height:1.5;">
+            Every word of the opening was an opportunity to grab attention, create curiosity, or establish the stakes of the problem. A bold question or surprising metric transforms the start.
+          </div>
+        </div>
+      </div>
+
+      <!-- Section 3: Targeted Practice Drill (#33) -->
+      <div class="targeted-drill-card">
+        <div style="font-size:0.78rem; font-weight:800; color:#fbbf24; letter-spacing:0.04em; margin-bottom:0.4rem;">
+          ⚡ TARGETED PRACTICE DRILL FOR NEXT SESSION (#33)
+        </div>
+        <div id="scorecardDrillTitle" style="font-size:0.85rem; font-weight:700; color:#fff; line-height:1.5; margin-bottom:0.5rem;">
+          The 'Curiosity Hook' Drill: Take your topic and brainstorm 5 different ways to open, each using a different technique: 1) A provocative question, 2) A surprising statistic, 3) A bold, contrarian statement, 4) A short, relatable personal anecdote, 5) A 'what if' scenario. Focus on creating immediate intrigue.
+        </div>
+        <div id="scorecardDrillFocus" style="font-size:0.78rem; color:#94a3b8; margin-bottom:1rem;">
+          <strong>Focus:</strong> Mastering the opening: Crafting a compelling hook that immediately establishes relevance and engagement for the audience.
+        </div>
+
+        <button class="btn-retry-loop" id="btnLaunchScorecardDrill">
+          <span>🔄 Practice This Drill Now</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL: DELIBERATE PRACTICE RETRY DRILL -->
+  <div id="drillModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-header">
+        <div>
+          <h3 id="drillModalTitle" style="font-weight:800; font-size:1.25rem;">Targeted 60-Second Drill</h3>
+          <div class="card-desc">Execute Attempt 2 to measure concrete behavioral shift against Attempt 1.</div>
+        </div>
+        <button class="btn-icon" id="btnDrillClose">✕</button>
+      </div>
+
+      <div class="card" style="background:var(--bg-primary); margin-bottom:1.25rem;">
+        <div style="font-weight:700; font-size:0.85rem; color:var(--text-muted); margin-bottom:0.25rem;">Drill Instruction:</div>
+        <p id="drillModalPrompt" style="font-size:0.95rem; font-weight:600; color:var(--text-main);"></p>
+        <div class="example-box" style="margin-top:0.75rem;">
+          <div style="font-weight:700; color:var(--accent-emerald); font-size:0.8rem;">Target Speech Model:</div>
+          <div id="drillModalModel" style="font-size:0.875rem;"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Your Retry Speech (Attempt 2)</label>
+        <textarea id="drillTranscriptOutput" class="form-control" style="min-height:90px;" placeholder="Speak or type your retry attempt here..."></textarea>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <button class="btn btn-primary" id="btnDrillRecord">
+          <span>🎙️ Record Attempt 2 (Retry)</span>
+        </button>
+      </div>
+
+      <!-- Comparison Delta Results -->
+      <div id="drillComparisonResults" style="display:none;"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SESSION DETAIL REVIEW -->
+  <div id="historyDetailModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div style="display:flex; justify-content:flex-end;">
+        <button class="btn-icon" onclick="document.getElementById('historyDetailModal').classList.remove('open')">✕</button>
+      </div>
+      <div id="historyDetailContent"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: SETTINGS -->
+  <div id="settingsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3 style="font-weight:800;">StoryPulse Settings</h3>
+        <button class="btn-icon" id="btnCloseSettings">✕</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">User Profile</label>
+        <input type="text" class="form-control" value="Adithya (Product Support Engineer @ Dremio)" disabled>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Optional LLM / Gemini API Key</label>
+        <input type="password" id="geminiApiKeyInput" class="form-control" placeholder="Optional: Enter Gemini API key for advanced natural rewrites">
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.35rem;">
+          StoryPulse includes a 100% offline, local NLP and rules engine that runs fully without an API key. Supplying a key provides additional generative flexibility.
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:1.5rem;">
+        <button class="btn btn-primary" id="btnSaveSettings">Save Preferences</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JavaScript Modules -->
+  <script src="js/audio.js"></script>
+  <script src="js/vision.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/story_lab.js"></script>
+  <script src="js/presentation.js"></script>
+  <script src="js/roleplay.js"></script>
+  <script src="js/wit_lab.js"></script>
+  <script src="js/drills.js"></script>
+  <script src="js/history.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
