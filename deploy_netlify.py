@@ -99,5 +99,7 @@ if __name__ == "__main__":
         print("Error: No Netlify token provided. Aborting.")
         sys.exit(1)
 
-    site_id = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("NETLIFY_SITE_ID")
+    DEFAULT_SITE_ID = "eb0d061f-d6f8-4508-9a7b-24a61b949468"
+    site_id = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("NETLIFY_SITE_ID", DEFAULT_SITE_ID)
     deploy_to_netlify(token, site_id)
+
