@@ -112,3 +112,24 @@ Run all automated tests anytime:
 ```bash
 python3 test_engine.py && python3 test_handler.py
 ```
+
+---
+
+## Deployment Options
+
+### 🌐 Deploy to Netlify
+1. **Option A: Continuous Deployment via GitHub (Recommended)**
+   - Push this repository to your GitHub account.
+   - Go to [app.netlify.com](https://app.netlify.com), select **"Add new site"** -> **"Import an existing project"** -> **"GitHub"**.
+   - Select `storypulse`. Netlify reads the included `netlify.toml` file automatically.
+   - Click **Deploy**! Every future `git push` will deploy automatically.
+
+2. **Option B: Netlify Drop (Instant 10-Second Drag & Drop)**
+   - Open [app.netlify.com/drop](https://app.netlify.com/drop).
+   - Drag and drop the `public` folder directly onto the page to get an instant live HTTPS link!
+
+### 🐙 Deploy to GitHub Pages
+- Push this repo to GitHub.
+- In your repository settings: **Settings** -> **Pages** -> Source: **GitHub Actions**.
+- The included `.github/workflows/deploy-pages.yml` will automatically build and publish your site!
+
