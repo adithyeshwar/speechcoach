@@ -4,6 +4,8 @@
 
 StoryPulse is an evidence-based personal AI communication coach designed to help you become a clearer, more confident professional communicator, memorable technical storyteller, and engaging public speaker—without fake theatricality, without accent suppression, and without distracting live interruptions.
 
+> 📖 **New here?** Read **[What StoryPulse Is & Why We Built It](docs/ABOUT.md)** for the full backstory and design philosophy, or jump to the **[Architecture & Operations Runbook](docs/ARCHITECTURE_RUNBOOK.md)** for system diagrams and ops details.
+
 ---
 
 ## Quick Start
@@ -89,6 +91,7 @@ speechcoach/
 │   ├── ci.yml                     # Automated Python compile & unittest CI on push/PR
 │   └── deploy-pages.yml           # Auto-deploy ./public to GitHub Pages
 ├── docs/
+│   ├── ABOUT.md                   # What StoryPulse is, why we built it & design principles
 │   └── ARCHITECTURE_RUNBOOK.md    # Architecture diagrams, ops runbook & troubleshooting
 ├── tests/
 │   ├── __init__.py
