@@ -35,6 +35,9 @@ class PresentationRehearsalModule {
     this.activeFlawRule = "RULE #13";
     this.activeFlawDesc = "Start with a hook that grabs attention immediately. What's the surprising truth, the urgent problem, or the big question?";
     this.activeCoachInstruction = "How would you open this keynote to immediately capture the attention of 500 decision-makers? Give me a hook that makes them lean in.";
+    this.lastAlertTimestamp = 0;
+    this.alertCooldownMs = 18000;
+    this.retryStartTime = null;
   }
 
   init() {
@@ -101,11 +104,36 @@ class PresentationRehearsalModule {
     });
 
     // NEW CHUNKS LISTENER (Deduplicated Speech Pipeline)
+    this.bindStageSpeechListener();
+  }
+
+  bindStageSpeechListener() {
     this.speechEngine.onNewFinalChunk = (chunkText) => {
       if (chunkText && chunkText.trim().length > 0) {
         this.addSpeechChunk(chunkText.trim());
       }
     };
+  }
+
+  resetSessionState() {
+    this.chunksCount = 0;
+    this.allSpokenWords = [];
+    this.fillerCount = 0;
+    this.currentPaceWpm = 0;
+    this.lastUtteranceText = "";
+    this.elapsedSeconds = 0;
+    this.lastAlertTimestamp = 0;
+
+    const timerEl = document.getElementById('oratorTimer');
+    if (timerEl) timerEl.innerText = '00:00';
+    const badge = document.getElementById('chunksCountBadge');
+    if (badge) badge.innerText = '0 chunks';
+    const feed = document.getElementById('oratorSpeechChunks');
+    if (feed) feed.innerHTML = '';
+    const alertEl = document.getElementById('liveCoachingAlert');
+    if (alertEl) alertEl.style.display = 'none';
+
+    this.updatePaceMetrics();
   }
 
   initConfigurationModal() {
@@ -198,8 +226,9 @@ class PresentationRehearsalModule {
         btn.classList.add('recording');
       }
 
+      this.resetSessionState();
+      this.bindStageSpeechListener();
       this.sessionStartTime = Date.now();
-      this.elapsedSeconds = 0;
       this.startTimer();
 
       await this.startCamera();
@@ -286,12 +315,13 @@ class PresentationRehearsalModule {
     // Append chunk to feed
     const feed = document.getElementById('oratorSpeechChunks');
     if (feed) {
+      document.getElementById('oratorEmptyPrompt')?.remove();
       const timeStr = new Date().toLocaleTimeString();
       const chunkDiv = document.createElement('div');
       chunkDiv.className = 'speech-chunk-item';
       chunkDiv.innerHTML = `
         <div class="speech-chunk-time">${timeStr}</div>
-        <div class="speech-chunk-text">${text}</div>
+        <div class="speech-chunk-text">${StoryPulseAPI.escapeHtml(text)}</div>
       `;
       feed.appendChild(chunkDiv);
       feed.scrollTop = feed.scrollHeight;
@@ -364,6 +394,10 @@ class PresentationRehearsalModule {
   }
 
   evaluateRealTimeCoachingRules(text) {
+    const now = Date.now();
+    if (now - this.lastAlertTimestamp < this.alertCooldownMs) {
+      return;
+    }
     const lower = text.toLowerCase().trim();
 
     // RULE #13: WEAK HOOK
@@ -413,6 +447,7 @@ class PresentationRehearsalModule {
   }
 
   showCoachingAlert(data) {
+    this.lastAlertTimestamp = Date.now();
     this.activeFlawTag = data.pill;
     this.activeFlawRule = data.rule;
     this.activeFlawDesc = data.flawDesc;
@@ -492,6 +527,10 @@ class PresentationRehearsalModule {
   }
 
   closeRetryLoopModal() {
+    if (this.speechEngine.isListening && !this.isRehearsing) {
+      this.speechEngine.stop();
+    }
+    this.bindStageSpeechListener();
     const modal = document.getElementById('retryLoopModal');
     if (modal) modal.classList.remove('open');
   }
@@ -503,7 +542,8 @@ class PresentationRehearsalModule {
     if (!this.speechEngine.isListening) {
       btn.innerHTML = `<span class="cue-dot" style="background:#ef4444;"></span> Stop`;
       if (status) status.innerText = "Listening to Attempt 2...";
-      
+      this.retryStartTime = Date.now();
+
       this.speechEngine.onNewFinalChunk = (chunk) => {
         const input = document.getElementById('retryAttempt2Input');
         if (input) input.value = (input.value + " " + chunk).trim();
@@ -513,6 +553,7 @@ class PresentationRehearsalModule {
       btn.innerHTML = `🎙️ Speak`;
       if (status) status.innerText = "Recording finished";
       this.speechEngine.stop();
+      this.bindStageSpeechListener();
     }
   }
 
@@ -533,17 +574,63 @@ class PresentationRehearsalModule {
       </div>
     `;
 
-    this.renderRetryComparisonResults({
-      attempt_1: { wpm: 155, fillers_per_minute: 4.5, score: 6.8 },
-      attempt_2: { wpm: 135, fillers_per_minute: 0.8, score: 8.9 },
-      deltas: { wpm_delta: -20, filler_reduction_percentage: 82, score_delta: 2.1 },
-      breakthroughs: [
-        "Eliminated predictable opening ('Today we are going to talk about').",
-        "Hook immediately established stakes for 500 listeners in sentence one.",
-        "Cadence stabilized into high-authority 135 WPM range."
-      ],
-      next_focus: "Maintain direct eye contact with the camera through your first 45 seconds."
+    const att1Text = this.allSpokenWords.join(' ') || this.lastUtteranceText || 'So today we are going to talk about what we are trying to do.';
+    const att1Dur = Math.max(10, this.elapsedSeconds || (att1Text.split(/\s+/).length / 135) * 60);
+    const att2Dur = this.retryStartTime ? Math.max(5, (Date.now() - this.retryStartTime) / 1000.0) : 0;
+
+    const m1 = StoryPulseAPI.analyzeTelemetryLocal(att1Text, att1Dur);
+    const serverM2 = await StoryPulseAPI.fetchJson('/api/analyze/telemetry', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript: attempt2Text, duration_seconds: att2Dur })
     });
+    const m2 = serverM2 || StoryPulseAPI.analyzeTelemetryLocal(attempt2Text, att2Dur);
+
+    const hasGenericOpener1 = /^(so today|today we are|i want to talk|today i am)/i.test(att1Text.trim());
+    const hasGenericOpener2 = /^(so today|today we are|i want to talk|today i am)/i.test(attempt2Text.trim());
+    const score1 = Math.max(4.5, Math.min(9.5, Math.round((7.8 - m1.fillers_per_minute * 0.25 - (hasGenericOpener1 ? 1.2 : 0)) * 10) / 10));
+    const score2 = Math.max(4.5, Math.min(9.8, Math.round((8.4 - m2.fillers_per_minute * 0.25 - (hasGenericOpener2 ? 1.2 : 0) + (m2.wpm >= 115 && m2.wpm <= 155 ? 0.6 : 0)) * 10) / 10));
+
+    let comp = await StoryPulseAPI.fetchJson('/api/drills/compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        attempt_1: { metrics: m1, score: score1 },
+        attempt_2: { metrics: m2, score: score2 }
+      })
+    });
+
+    if (!comp) {
+      const fillerRed = m1.fillers_per_minute > 0
+        ? Math.round(((m1.fillers_per_minute - m2.fillers_per_minute) / Math.max(0.1, m1.fillers_per_minute)) * 1000) / 10
+        : 0;
+      const breakthroughs = [];
+      if (hasGenericOpener1 && !hasGenericOpener2) {
+        breakthroughs.push("Eliminated predictable generic opening in Attempt 2.");
+      }
+      if (fillerRed > 15) {
+        breakthroughs.push(`Reduced filler word frequency by ${fillerRed}% (${m1.fillers_per_minute} → ${m2.fillers_per_minute} / min).`);
+      }
+      if (Math.abs(m2.wpm - 135) <= Math.abs(m1.wpm - 135)) {
+        breakthroughs.push(`Cadence shifted closer to optimal technical pace (${m2.wpm} WPM).`);
+      }
+      if (!breakthroughs.length) {
+        breakthroughs.push(`Delivered revised statement (${m2.word_count} words at ${m2.wpm} WPM, ${m2.total_fillers} fillers).`);
+      }
+      comp = {
+        attempt_1: { wpm: m1.wpm, fillers_per_minute: m1.fillers_per_minute, run_on_count: m1.run_on_count, score: score1 },
+        attempt_2: { wpm: m2.wpm, fillers_per_minute: m2.fillers_per_minute, run_on_count: m2.run_on_count, score: score2 },
+        deltas: {
+          wpm_delta: Math.round((m2.wpm - m1.wpm) * 10) / 10,
+          filler_reduction_percentage: Math.max(0, fillerRed),
+          score_delta: Math.round((score2 - score1) * 10) / 10
+        },
+        breakthroughs,
+        next_focus: "Keep your opening concrete and maintain direct camera eye-line for the first 30 seconds."
+      };
+    }
+
+    this.renderRetryComparisonResults(comp);
   }
 
   renderRetryComparisonResults(comp) {
@@ -557,28 +644,28 @@ class PresentationRehearsalModule {
       <div style="background:#090d16; border:1px solid #10b981; border-radius:10px; padding:1rem; margin-top:1rem;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
           <span style="font-size:0.8rem; font-weight:800; color:#10b981; text-transform:uppercase;">
-            ✓ Attempt 2 Validated (+${deltas.score_delta || 2.1} pts)
+            ✓ Attempt 2 Validated (${(deltas.score_delta || 0) >= 0 ? '+' : ''}${deltas.score_delta ?? 0} pts)
           </span>
           <span class="badge-pill" style="background:rgba(16, 185, 129, 0.15); color:#34d399;">
-            ${deltas.filler_reduction_percentage || 80}% Flaw Reduction
+            ${deltas.filler_reduction_percentage ?? 0}% Filler Reduction
           </span>
         </div>
 
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
           <div style="background:#111827; padding:0.65rem; border-radius:6px;">
             <div style="font-size:0.7rem; color:#64748b; font-weight:700;">BEFORE (ATTEMPT 1)</div>
-            <div style="font-size:0.95rem; font-weight:800; color:#f8fafc;">${a1.wpm || 155} WPM</div>
-            <div style="font-size:0.75rem; color:#f43f5e;">Weak Hook / Predictable</div>
+            <div style="font-size:0.95rem; font-weight:800; color:#f8fafc;">${a1.wpm ?? 0} WPM</div>
+            <div style="font-size:0.75rem; color:#f43f5e;">${a1.fillers_per_minute ?? 0} fillers/min</div>
           </div>
           <div style="background:#111827; padding:0.65rem; border-radius:6px; border:1px solid rgba(16, 185, 129, 0.4);">
             <div style="font-size:0.7rem; color:#34d399; font-weight:700;">AFTER (ATTEMPT 2)</div>
-            <div style="font-size:0.95rem; font-weight:800; color:#34d399;">${a2.wpm || 135} WPM</div>
-            <div style="font-size:0.75rem; color:#10b981;">High-Impact Hook Mastered</div>
+            <div style="font-size:0.95rem; font-weight:800; color:#34d399;">${a2.wpm ?? 0} WPM</div>
+            <div style="font-size:0.75rem; color:#10b981;">${a2.fillers_per_minute ?? 0} fillers/min</div>
           </div>
         </div>
 
         <div style="font-size:0.8rem; color:#cbd5e1; line-height:1.5;">
-          ${breakthroughs.map(b => `<div style="margin-bottom:0.25rem;">✓ ${b}</div>`).join('')}
+          ${breakthroughs.map(b => `<div style="margin-bottom:0.25rem;">✓ ${StoryPulseAPI.escapeHtml(b)}</div>`).join('')}
         </div>
       </div>
     `;
@@ -588,6 +675,9 @@ class PresentationRehearsalModule {
   async endAndScoreSession() {
     this.stopTimer();
     this.isRehearsing = false;
+    this.speechEngine.stop();
+    const audioStats = this.audioEngine.stop();
+    const visionStats = this.visionEngine.stop();
 
     const btn = document.getElementById('btnOratorStartSpeaking');
     if (btn) {
@@ -604,6 +694,37 @@ class PresentationRehearsalModule {
     const durationSecs = this.elapsedSeconds % 60;
     const durationLabel = `${durationMins}m ${durationSecs}s`;
     const totalWords = this.allSpokenWords.length;
+    const transcriptText = this.allSpokenWords.join(' ');
+
+    const serverReport = totalWords > 0
+      ? await StoryPulseAPI.fetchJson('/api/analyze/presentation', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            transcript: transcriptText,
+            duration_seconds: this.elapsedSeconds,
+            pause_events: audioStats.pause_events || [],
+            vision_telemetry: visionStats
+          })
+        })
+      : null;
+
+    const sessionTelemetry = (serverReport && serverReport.telemetry)
+      ? serverReport.telemetry
+      : StoryPulseAPI.analyzeTelemetryLocal(transcriptText, this.elapsedSeconds);
+
+    if (totalWords > 0) {
+      await StoryPulseAPI.saveSession({
+        mode: 'presentation',
+        title: `${this.selectedMode}: ${(this.sessionObjective || 'Rehearsal').slice(0, 48)}`,
+        topic: this.sessionObjective,
+        audience: this.targetAudience,
+        duration_seconds: this.elapsedSeconds,
+        transcript: transcriptText,
+        metrics: sessionTelemetry,
+        feedback: serverReport || {}
+      });
+    }
 
     // Open Scorecard Modal (Image 1)
     const modal = document.getElementById('sessionScorecardModal');

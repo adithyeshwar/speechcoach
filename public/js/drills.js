@@ -92,13 +92,13 @@ class DrillsModule {
   }
 
   async evaluateAndCompare(transcript2, durationSec) {
-    // 1. Analyze Attempt 2 telemetry
-    const telRes = await fetch('/api/analyze/telemetry', {
+    // 1. Analyze Attempt 2 telemetry (backend with accurate local fallback)
+    const serverTel = await StoryPulseAPI.fetchJson('/api/analyze/telemetry', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ transcript: transcript2, duration_seconds: durationSec })
     });
-    const metrics2 = await telRes.json();
+    const metrics2 = serverTel || StoryPulseAPI.analyzeTelemetryLocal(transcript2, durationSec);
 
     this.attempt2 = {
       transcript: transcript2,
@@ -107,20 +107,14 @@ class DrillsModule {
     };
 
     // 2. Call comparison API with client-side fallback
-    let deltaReport = null;
-    try {
-      const compRes = await fetch('/api/drills/compare', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          attempt_1: this.attempt1,
-          attempt_2: this.attempt2
-        })
-      });
-      if (compRes.ok) deltaReport = await compRes.json();
-    } catch (e) {
-      console.warn("Backend unavailable, computing comparison on client");
-    }
+    let deltaReport = await StoryPulseAPI.fetchJson('/api/drills/compare', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        attempt_1: this.attempt1,
+        attempt_2: this.attempt2
+      })
+    });
 
     if (!deltaReport) {
       const m1 = this.attempt1?.metrics || { wpm: 155, fillers_per_minute: 4.2, run_on_count: 2 };

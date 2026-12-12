@@ -100,29 +100,27 @@ class StoryPulseApp {
       btnSave.addEventListener('click', async () => {
         const apiKey = document.getElementById('geminiApiKeyInput')?.value || "";
         localStorage.setItem('storypulse_gemini_key', apiKey);
-        try {
-          await fetch('/api/config', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ gemini_api_key: apiKey })
-          });
-        } catch (e) {}
+        await StoryPulseAPI.fetchJson('/api/config', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ gemini_api_key: apiKey })
+        });
         alert("Settings saved successfully.");
         modal.classList.remove('open');
       });
     }
 
     // Pre-populate from backend or localStorage
-    fetch('/api/config').then(r => r.json()).then(data => {
+    StoryPulseAPI.fetchJson('/api/config').then(data => {
       const input = document.getElementById('geminiApiKeyInput');
       if (input) {
-        if (data.masked_key) {
+        if (data && data.masked_key) {
           input.placeholder = `Configured on server: ${data.masked_key}`;
         }
         const savedKey = localStorage.getItem('storypulse_gemini_key');
         if (savedKey) input.value = savedKey;
       }
-    }).catch(() => {});
+    });
   }
 }
 

@@ -97,7 +97,7 @@
             <span id="paceStatusTag" class="telemetry-status-tag calm">Ready to speak</span>
           </div>
           <div class="telemetry-main-val">
-            <span id="paceWpmVal">0</span> <span style="font-size:0.75rem; font-weight:600; color:#64748b;">WPM (target: 130–160)</span>
+            <span id="paceWpmVal">0</span> <span style="font-size:0.75rem; font-weight:600; color:#64748b;">WPM (target: 125–145)</span>
           </div>
           <div class="telemetry-bar-track">
             <div id="paceBarFill" class="telemetry-bar-fill" style="width:0%; background:#38bdf8;"></div>
@@ -156,7 +156,7 @@
       </div>
 
       <!-- REAL-TIME LIVE COACHING ALERT (Image 1) -->
-      <div id="liveCoachingAlert" class="live-coaching-alert">
+      <div id="liveCoachingAlert" class="live-coaching-alert" style="display:none;">
         <div class="alert-warning-icon">⚠️</div>
         <div class="alert-body">
           <div class="alert-tags">
@@ -222,13 +222,9 @@
 
           <!-- Timestamped Chunks Feed -->
           <div id="oratorSpeechChunks" class="speech-chunks-container">
-            <div class="speech-chunk-item">
-              <div class="speech-chunk-time">08:04:44 PM</div>
-              <div class="speech-chunk-text">so today we are going to talk about 3 years so</div>
-            </div>
-            <div class="speech-chunk-item">
-              <div class="speech-chunk-time">08:04:51 PM</div>
-              <div class="speech-chunk-text">I feel we should be very aware of what we are trying to do</div>
+            <div class="speech-chunk-item" id="oratorEmptyPrompt" style="opacity:0.7;">
+              <div class="speech-chunk-time">READY</div>
+              <div class="speech-chunk-text">Click "🎙 Start Speaking" or type a line below to begin live coaching telemetry.</div>
             </div>
           </div>
 
@@ -738,6 +734,7 @@
   </div>
 
   <!-- JavaScript Modules -->
+  <script src="js/api.js"></script>
   <script src="js/audio.js"></script>
   <script src="js/vision.js"></script>
   <script src="js/speech.js"></script>

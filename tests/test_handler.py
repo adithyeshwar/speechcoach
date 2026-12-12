@@ -6,12 +6,15 @@ Simulates GET and POST requests against StoryPulseHandler using io.BytesIO.
 
 import io
 import json
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+import server
 from server import StoryPulseHandler, init_db
 
 class TestStoryPulseHandler(unittest.TestCase):
@@ -147,6 +150,48 @@ class TestStoryPulseHandler(unittest.TestCase):
         resp_js = self.run_request("GET", "/js/app.js")
         self.assertIn(b"200 OK", resp_js)
         self.assertIn(b"application/javascript", resp_js)
+
+    def test_sessions_and_baselines_roundtrip(self):
+        orig_db = server.DB_PATH
+        with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+            tmp_db = Path(tmp.name)
+        try:
+            server.DB_PATH = tmp_db
+            init_db()
+            payload = {
+                "id": "sess_test_101",
+                "mode": "presentation",
+                "title": "STAGE: Query Engine Latency",
+                "topic": "Apache Arrow pushdown",
+                "duration_seconds": 60,
+                "transcript": "Query latency dropped by forty percent after alignment.",
+                "metrics": {
+                    "word_count": 8,
+                    "wpm": 132.0,
+                    "fillers_per_minute": 1.0,
+                    "readability_score": 74.0,
+                    "avg_sentence_len": 8.0
+                }
+            }
+            post_resp = self.run_request("POST", "/api/sessions", body=payload)
+            self.assertIn(b"200 OK", post_resp)
+            self.assertIn(b"sess_test_101", post_resp)
+
+            list_resp = self.run_request("GET", "/api/sessions")
+            self.assertIn(b"200 OK", list_resp)
+            self.assertIn(b"sess_test_101", list_resp)
+
+            detail_resp = self.run_request("GET", "/api/sessions/sess_test_101")
+            self.assertIn(b"200 OK", detail_resp)
+            self.assertIn(b"Apache Arrow pushdown", detail_resp)
+
+            base_resp = self.run_request("GET", "/api/baselines")
+            self.assertIn(b"200 OK", base_resp)
+            self.assertIn(b"137.0", base_resp)  # (142.0 + 132.0) / 2 = 137.0
+        finally:
+            server.DB_PATH = orig_db
+            if tmp_db.exists():
+                os.unlink(tmp_db)
 
 if __name__ == "__main__":
     unittest.main()

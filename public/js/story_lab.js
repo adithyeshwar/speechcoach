@@ -101,22 +101,16 @@ class StoryLabModule {
       </div>
     `;
 
-    let data = null;
-    try {
-      const res = await fetch('/api/analyze/story', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ transcript, duration_seconds: durationSeconds })
-      });
-      if (res.ok) data = await res.json();
-    } catch (e) {
-      console.warn("Backend unavailable, using client-side story evaluator");
-    }
+    let data = await StoryPulseAPI.fetchJson('/api/analyze/story', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ transcript, duration_seconds: durationSeconds })
+    });
 
     if (!data) {
-      const words = transcript.split(/\s+/).filter(Boolean);
+      const tel = StoryPulseAPI.analyzeTelemetryLocal(transcript, durationSeconds);
       data = {
-        telemetry: { word_count: words.length, wpm: 135, total_fillers: 2, fillers_per_minute: 1.5 },
+        telemetry: tel,
         framework_evaluation: {
           hook: { status: "Strong Hook", score: 8.5, notes: "Leads with immediate stakes." },
           context: { status: "Solid", score: 7.8, notes: "Good balance of architecture and context." },
@@ -138,6 +132,17 @@ class StoryLabModule {
         }
       };
     }
+
+    await StoryPulseAPI.saveSession({
+      mode: 'story',
+      title: `Story Lab (${data.telemetry?.word_count || 0} words)`,
+      topic: transcript.slice(0, 60),
+      duration_seconds: data.telemetry?.duration_seconds || durationSeconds || 30,
+      transcript,
+      metrics: data.telemetry || {},
+      feedback: data.scores || {}
+    });
+
     this.renderStoryFeedback(data, transcript);
   }
 
@@ -178,7 +183,7 @@ class StoryLabModule {
               <span class="evidence-dimension">Strongest Moment</span>
               <span class="evidence-tag">High Engagement</span>
             </div>
-            <p style="font-size:0.9rem; font-style:italic;">"${data.strongest_moment || 'N/A'}"</p>
+            <p style="font-size:0.9rem; font-style:italic;">"${StoryPulseAPI.escapeHtml(data.strongest_moment || 'N/A')}"</p>
             <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.5rem;">High contrast between tension and the technical turning point.</div>
           </div>
 
@@ -187,7 +192,7 @@ class StoryLabModule {
               <span class="evidence-dimension">Where Attention May Drop</span>
               <span class="evidence-tag">Prune Fluff</span>
             </div>
-            <p style="font-size:0.9rem; font-style:italic;">"${data.attention_drop_moment || 'N/A'}"</p>
+            <p style="font-size:0.9rem; font-style:italic;">"${StoryPulseAPI.escapeHtml(data.attention_drop_moment || 'N/A')}"</p>
             <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.5rem;">Too much uninterrupted setup before reaching the stakes.</div>
           </div>
         </div>
@@ -196,19 +201,17 @@ class StoryLabModule {
           <h4 style="font-weight:700; color:var(--accent-cyan); margin-bottom:0.75rem;">Opening & Ending Sharpening</h4>
           <div style="margin-bottom:0.75rem;">
             <div style="font-weight:600; font-size:0.85rem; color:var(--text-muted);">Suggested Stronger Opening:</div>
-            <div style="font-style:italic; font-size:0.9rem; color:var(--text-main); margin-top:0.2rem;">"${data.suggested_opening}"</div>
+            <div style="font-style:italic; font-size:0.9rem; color:var(--text-main); margin-top:0.2rem;">"${StoryPulseAPI.escapeHtml(data.suggested_opening)}"</div>
           </div>
           <div>
             <div style="font-weight:600; font-size:0.85rem; color:var(--text-muted);">Suggested Stronger Ending:</div>
-            <div style="font-style:italic; font-size:0.9rem; color:var(--text-main); margin-top:0.2rem;">"${data.suggested_ending}"</div>
+            <div style="font-style:italic; font-size:0.9rem; color:var(--text-main); margin-top:0.2rem;">"${StoryPulseAPI.escapeHtml(data.suggested_ending)}"</div>
           </div>
         </div>
 
         <div class="card" style="background:var(--bg-primary); border-left:4px solid var(--accent-blue); margin-bottom:1.5rem;">
           <h4 style="font-weight:700; color:var(--text-main); margin-bottom:0.5rem;">Full Story Re-Architecture (In Adithya's Natural Voice)</h4>
-          <div style="white-space:pre-wrap; font-size:0.9rem; line-height:1.6; color:var(--text-main);">
-            ${data.improved_version}
-          </div>
+          <div style="white-space:pre-wrap; font-size:0.9rem; line-height:1.6; color:var(--text-main);">${StoryPulseAPI.escapeHtml(data.improved_version)}</div>
         </div>
 
         <div class="card" style="background:var(--bg-primary); border-left:4px solid var(--accent-amber);">

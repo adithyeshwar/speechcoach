@@ -62,27 +62,26 @@ class RoleplayModule {
   }
 
   async loadPersonas() {
-    try {
-      const res = await fetch('/api/personas');
-      const data = await res.json();
-      this.personas = data.personas || {};
-      this.renderPersonaSelect();
-    } catch (e) {
-      console.warn("Could not load personas from API, using fallback");
-    }
+    const data = await StoryPulseAPI.fetchJson('/api/personas');
+    this.personas = (data && data.personas) ? data.personas : DEFAULT_PERSONAS;
+    this.renderPersonaSelect();
   }
 
   renderPersonaSelect() {
     const select = document.getElementById('roleplayPersonaSelect');
     if (!select) return;
     select.innerHTML = Object.entries(this.personas).map(([id, p]) => `
-      <option value="${id}">${p.name} — ${p.context}</option>
+      <option value="${StoryPulseAPI.escapeHtml(id)}">${StoryPulseAPI.escapeHtml(p.name)} — ${StoryPulseAPI.escapeHtml(p.context)}</option>
     `).join('');
 
-    select.addEventListener('change', (e) => {
-      this.currentPersonaId = e.target.value;
-      this.resetConversation();
-    });
+    if (!select.dataset.bound) {
+      select.dataset.bound = '1';
+      select.addEventListener('change', (e) => {
+        this.currentPersonaId = e.target.value;
+        this.resetConversation();
+      });
+    }
+    this.resetConversation();
   }
 
   bindEvents() {
@@ -184,7 +183,7 @@ class RoleplayModule {
     userBubble.className = 'chat-bubble user';
     userBubble.innerHTML = `
       <div style="font-weight:700; font-size:0.8rem; color:#bfdbfe; margin-bottom:0.25rem;">Adithya (You)</div>
-      <div>${userMsg}</div>
+      <div>${StoryPulseAPI.escapeHtml(userMsg)}</div>
     `;
     chatContainer.appendChild(userBubble);
     chatContainer.scrollTop = chatContainer.scrollHeight;
@@ -199,24 +198,16 @@ class RoleplayModule {
     chatContainer.appendChild(typingIndicator);
     chatContainer.scrollTop = chatContainer.scrollHeight;
 
-    let data = null;
-    try {
-      const res = await fetch('/api/roleplay/turn', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          persona_id: this.currentPersonaId,
-          conversation_history: this.conversationHistory,
-          user_message: userMsg,
-          interruption_mode: this.interruptionMode
-        })
-      });
-      if (res.ok) {
-        data = await res.json();
-      }
-    } catch (err) {
-      console.warn("Backend unavailable, using client-side roleplay fallback");
-    }
+    let data = await StoryPulseAPI.fetchJson('/api/roleplay/turn', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        persona_id: this.currentPersonaId,
+        conversation_history: this.conversationHistory,
+        user_message: userMsg,
+        interruption_mode: this.interruptionMode
+      })
+    });
 
     // Client-side fallback if server offline
     if (!data) {

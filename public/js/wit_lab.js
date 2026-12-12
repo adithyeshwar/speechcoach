@@ -52,17 +52,11 @@ class WitLabModule {
       </div>
     `;
 
-    let data = null;
-    try {
-      const res = await fetch('/api/wit/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ statement })
-      });
-      if (res.ok) data = await res.json();
-    } catch (e) {
-      console.warn("Backend unavailable, using client-side wit generator");
-    }
+    let data = await StoryPulseAPI.fetchJson('/api/wit/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ statement })
+    });
 
     if (!data) {
       // Client-side fallback generator
@@ -95,7 +89,7 @@ class WitLabModule {
       outputContainer.innerHTML = `
         <div class="card" style="border-left:4px solid var(--accent-rose); margin-top:1.5rem;">
           <h4 style="color:var(--accent-rose); font-weight:700;">Safety & Etiquette Guardrail Triggered</h4>
-          <p style="font-size:0.9rem; margin-top:0.5rem;">${data.error}</p>
+          <p style="font-size:0.9rem; margin-top:0.5rem;">${StoryPulseAPI.escapeHtml(data.error)}</p>
           <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.75rem;">
             StoryPulse Principle #8: Wit must serve the message and never demean customer knowledge or individuals.
           </div>
@@ -122,7 +116,7 @@ class WitLabModule {
             <div>
               <div class="wit-tier-title">Tier 1: Safe Professional</div>
               <div style="font-size:0.75rem; color:var(--accent-cyan); margin-bottom:0.5rem; font-weight:600;">${safe.archetype || 'Observation'}</div>
-              <div class="wit-content">"${safe.version || ''}"</div>
+              <div class="wit-content">"${StoryPulseAPI.escapeHtml(safe.version || '')}"</div>
             </div>
             <div class="wit-why">
               <strong>Why it works:</strong> ${safe.why_it_works || ''}
@@ -133,7 +127,7 @@ class WitLabModule {
             <div>
               <div class="wit-tier-title" style="color:var(--accent-blue);">Tier 2: Lightly Witty</div>
               <div style="font-size:0.75rem; color:var(--accent-blue); margin-bottom:0.5rem; font-weight:600;">${light.archetype || 'Unexpected Analogy'}</div>
-              <div class="wit-content">"${light.version || ''}"</div>
+              <div class="wit-content">"${StoryPulseAPI.escapeHtml(light.version || '')}"</div>
             </div>
             <div class="wit-why">
               <strong>Why it works:</strong> ${light.why_it_works || ''}
@@ -144,7 +138,7 @@ class WitLabModule {
             <div>
               <div class="wit-tier-title" style="color:var(--accent-emerald);">Tier 3: Bolder Reframing</div>
               <div style="font-size:0.75rem; color:var(--accent-emerald); margin-bottom:0.5rem; font-weight:600;">${bold.archetype || 'Contrast & Self-Awareness'}</div>
-              <div class="wit-content">"${bold.version || ''}"</div>
+              <div class="wit-content">"${StoryPulseAPI.escapeHtml(bold.version || '')}"</div>
             </div>
             <div class="wit-why">
               <strong>Why it works:</strong> ${bold.why_it_works || ''}
