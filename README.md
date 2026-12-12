@@ -1,6 +1,6 @@
 # StoryPulse — Personal AI Communication Coach
 
-**Engineered specifically for Adithya (Product Support Engineer @ Dremio)**
+**Built for Technical Professionals, Support Engineers & Public Speakers**
 
 StoryPulse is an evidence-based personal AI communication coach designed to help you become a clearer, more confident professional communicator, memorable technical storyteller, and engaging public speaker—without fake theatricality, without accent suppression, and without distracting live interruptions.
 

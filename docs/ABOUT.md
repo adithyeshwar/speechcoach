@@ -1,6 +1,6 @@
 # About StoryPulse — What It Is & Why We Built It
 
-**Built for:** Adithya (Product Support Engineer @ Dremio)  
+**Built for:** Technical Professionals, Support Engineers & Public Speakers  
 **Live App:** [storypulse-adithya.netlify.app](https://storypulse-adithya.netlify.app)  
 **Repository:** [github.com/adithyeshwar/speechcoach](https://github.com/adithyeshwar/speechcoach)
 
@@ -25,7 +25,7 @@ Every coaching note inside StoryPulse is anchored to observable evidence from wh
 ## 2. Why We Built It
 
 ### The Real-World Gap
-As a **Product Support Engineer at Dremio**, communication is rarely a prepared keynote in a quiet room. High-stakes moments happen fast:
+For **technical and customer-facing engineers**, communication is rarely a prepared keynote in a quiet room. High-stakes moments happen fast:
 - A VP of Data Engineering joins a call with **90 seconds** before briefing the CFO and asks *"Is the cluster up, yes or no?"*
 - A frustrated Lakehouse DBA blames a product bug for an `OutOfMemory` reflection failure and demands proof.
 - A DevOps lead pushes you to green-light an untested production config toggle during a P1 incident.

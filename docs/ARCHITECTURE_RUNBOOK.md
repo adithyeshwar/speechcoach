@@ -9,7 +9,7 @@
 ## 1. Overview & Business Goal
 
 ### What the Project Does
-**StoryPulse** is a single-user, evidence-based AI communication and storytelling coach tailored for **Adithya (Product Support Engineer at Dremio)**. It combines real-time browser speech, audio, and webcam telemetry with an offline NLP/linguistic analysis engine to coach users across five deliberate-practice modules:
+**StoryPulse** is a single-user, evidence-based AI communication and storytelling coach built for **technical professionals, support engineers, and public speakers**. It combines real-time browser speech, audio, and webcam telemetry with an offline NLP/linguistic analysis engine to coach users across five deliberate-practice modules:
 
 1. **Presentation Rehearsal (ORATOR Live Stage HUD):** Captures live speech, microphone RMS pauses, and webcam posture/eye-line metrics; displays non-intrusive visual coaching cues and generates a 14-dimension post-session diagnostic scorecard.
 2. **Story Lab:** Evaluates technical narratives against a 6-part structure (`Hook`, `Context`, `Tension`, `Turn`, `Meaning`, `Callback`), identifies attention drop-offs, and assigns a 30–45 second rewrite drill.
@@ -21,7 +21,7 @@
 Generic transcription or grammar tools optimize for surface spelling or accent neutralization rather than behavioral execution under enterprise support pressure. StoryPulse preserves natural speech patterns (accepting Indian English cadence without accent-correction bias) and links every critique to observable signals—WPM, filler frequency, sentence length, technical grounding, and pause timing.
 
 ### Target Users & Measurable Outcomes
-- **Primary User:** Adithya (Product Support Engineer @ Dremio) handling P1 escalations, executive readouts, architecture reviews, and technical talks.
+- **Primary Users:** Technical professionals, support engineers, and speakers handling P1 escalations, executive readouts, architecture reviews, and technical talks.
 - **Measurable Outcomes Tracked:**
   - **Cadence Stabilization:** Target `125–145 WPM` optimal technical delivery window (vs. initial seeded baseline of `142.0 WPM`).
   - **Filler Reduction:** Percentage drop in fillers/minute across Attempt 1 → Attempt 2 (`COMMON_FILLERS`, initial baseline `3.8 / min`).
