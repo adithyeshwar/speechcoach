@@ -84,33 +84,45 @@ http://localhost:8765
 ## Architecture
 
 ```
-storypulse/
-├── server.py               # Stdlib HTTP & REST API server (SQLite backend, zero pip dependencies)
-├── storypulse.db           # SQLite database for persistent baselines and sessions
-├── test_engine.py          # Unit test suite for NLP telemetry, Story Lab, Wit Lab, and Role-play
-├── test_handler.py         # Unit test suite for HTTP API endpoints
-└── public/                 # Distraction-free single-page web app
-    ├── index.html          # Clean layout, dark/light themes, live HUD
-    ├── css/app.css         # High-contrast, focused design
-    └── js/
-        ├── app.js          # App coordinator & navigation
-        ├── audio.js        # Web Audio API pause & silence detector
-        ├── vision.js       # HTML5 Canvas posture stability & lens engagement tracker
-        ├── speech.js       # Speech recognition coordinator
-        ├── presentation.js # Presentation Rehearsal with silent visual cues
-        ├── story_lab.js    # 6-Part Story Lab framework
-        ├── roleplay.js     # 9 realistic enterprise support personas
-        ├── wit_lab.js      # 9 conversational wit archetypes & safety guardrails
-        ├── drills.js       # Deliberate practice & Attempt 1 vs 2 comparison
-        └── history.js      # Personal baseline analytics
+speechcoach/
+├── .github/workflows/
+│   ├── ci.yml                     # Automated Python compile & unittest CI on push/PR
+│   └── deploy-pages.yml           # Auto-deploy ./public to GitHub Pages
+├── docs/
+│   └── ARCHITECTURE_RUNBOOK.md    # Architecture diagrams, ops runbook & troubleshooting
+├── tests/
+│   ├── __init__.py
+│   ├── test_engine.py             # Unit tests for NLP telemetry, Story Lab, Wit Lab & Role-play
+│   └── test_handler.py            # Integration tests for HTTP API endpoints
+├── public/                        # Distraction-free single-page web app
+│   ├── index.html                 # Clean layout, dark/light themes, live HUD
+│   ├── css/app.css                # High-contrast, focused design
+│   └── js/
+│       ├── app.js                 # App coordinator & navigation
+│       ├── audio.js               # Web Audio API pause & silence detector
+│       ├── vision.js              # HTML5 Canvas posture stability & lens engagement tracker
+│       ├── speech.js              # Speech recognition coordinator
+│       ├── presentation.js        # Presentation Rehearsal with silent visual cues
+│       ├── story_lab.js           # 6-Part Story Lab framework
+│       ├── roleplay.js            # 9 realistic enterprise support personas
+│       ├── wit_lab.js             # 9 conversational wit archetypes & safety guardrails
+│       ├── drills.js              # Deliberate practice & Attempt 1 vs 2 comparison
+│       └── history.js             # Personal baseline analytics
+├── server.py                      # Stdlib HTTP & REST API server (SQLite backend, zero pip deps)
+├── deploy_netlify.py              # Zero-dependency Netlify REST API deployer
+├── netlify.toml                   # Netlify SPA routing & media permissions config
+├── config.example.json            # API key template (copy to config.json locally)
+└── storypulse.db                  # Local SQLite database (gitignored)
 ```
+
+For deep-dive system diagrams, API endpoints, and operations troubleshooting, see the [Architecture & Operations Runbook](docs/ARCHITECTURE_RUNBOOK.md).
 
 ---
 
 ## Verification
 Run all automated tests anytime:
 ```bash
-python3 test_engine.py && python3 test_handler.py
+python3 -m unittest discover -s tests -v
 ```
 
 ---
