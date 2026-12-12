@@ -52,6 +52,8 @@ class TestStoryPulseHandler(unittest.TestCase):
             handler.do_GET()
         elif command == "POST":
             handler.do_POST()
+        elif command == "OPTIONS":
+            handler.do_OPTIONS()
 
         handler.wfile.seek(0)
         return handler.wfile.read()
@@ -130,13 +132,36 @@ class TestStoryPulseHandler(unittest.TestCase):
         self.assertIn(b"breakthroughs", resp)
 
     def test_api_config(self):
-        resp = self.run_request("GET", "/api/config")
-        self.assertIn(b"200 OK", resp)
-        self.assertIn(b"has_key", resp)
+        orig_db = server.DB_PATH
+        orig_cfg = server.CONFIG_PATH
+        with tempfile.TemporaryDirectory() as tmpdir:
+            server.DB_PATH = Path(tmpdir) / "test.db"
+            server.CONFIG_PATH = Path(tmpdir) / "config.json"
+            try:
+                init_db()
+                resp = self.run_request("GET", "/api/config")
+                self.assertIn(b"200 OK", resp)
+                self.assertIn(b"has_key", resp)
 
-        post_resp = self.run_request("POST", "/api/config", body={"gemini_api_key": "test_key_12345"})
-        self.assertIn(b"200 OK", post_resp)
-        self.assertIn(b"saved", post_resp)
+                post_resp = self.run_request("POST", "/api/config", body={"gemini_api_key": "test_key_12345"})
+                self.assertIn(b"200 OK", post_resp)
+                self.assertIn(b"saved", post_resp)
+                self.assertTrue(server.CONFIG_PATH.exists())
+            finally:
+                server.DB_PATH = orig_db
+                server.CONFIG_PATH = orig_cfg
+
+    def test_security_cors_and_404(self):
+        opt_resp = self.run_request("OPTIONS", "/api/sessions")
+        self.assertIn(b"204 No Content", opt_resp)
+        self.assertIn(b"Access-Control-Allow-Methods", opt_resp)
+
+        not_found = self.run_request("GET", "/api/does_not_exist")
+        self.assertIn(b"404", not_found)
+        self.assertIn(b"application/json", not_found)
+
+        traversal = self.run_request("GET", "/../server.py")
+        self.assertIn(b"403", traversal)
 
     def test_static_serving(self):
         resp_root = self.run_request("GET", "/")

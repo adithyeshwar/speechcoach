@@ -21,6 +21,8 @@ class VisionTelemetryEngine {
     this.prevFrameData = null;
     this.prevCentroidX = null;
     this.prevCentroidY = null;
+    this.consecutiveAway = 0;
+    this.consecutiveSway = 0;
 
     this.onPostureAlert = null;
   }
@@ -36,6 +38,8 @@ class VisionTelemetryEngine {
     this.stablePostureSamples = 0;
     this.gestureSamples = 0;
     this.prevFrameData = null;
+    this.consecutiveAway = 0;
+    this.consecutiveSway = 0;
 
     this.processFrame();
   }
@@ -109,6 +113,25 @@ class VisionTelemetryEngine {
       const isFacingCamera = avgCenterLum > 35 && avgCenterLum < 240;
       if (isFacingCamera) {
         this.facingCameraSamples++;
+        this.consecutiveAway = 0;
+      } else {
+        this.consecutiveAway++;
+      }
+
+      if (isExcessiveSway) {
+        this.consecutiveSway++;
+      } else {
+        this.consecutiveSway = 0;
+      }
+
+      if (this.onPostureAlert) {
+        if (this.consecutiveAway === 18) {
+          this.onPostureAlert({ type: 'camera', message: 'Look toward the camera lens' });
+        } else if (this.consecutiveSway === 12) {
+          this.onPostureAlert({ type: 'sway', message: 'Anchor posture & minimize sway' });
+        } else if (this.samples % 20 === 0 && isFacingCamera && !isExcessiveSway) {
+          this.onPostureAlert({ type: 'good', message: 'Stable Posture / Direct Lens Contact' });
+        }
       }
 
       // 4. Broad Gesture Detection (Hand movements in outer boundary)

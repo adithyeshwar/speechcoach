@@ -43,7 +43,29 @@ class PresentationRehearsalModule {
   init() {
     this.bindEvents();
     this.initAudioVolumeListener();
+    this.initVisionListener();
     this.initConfigurationModal();
+  }
+
+  initVisionListener() {
+    this.visionEngine.onPostureAlert = (alertObj) => {
+      const postureEl = document.getElementById('oratorPostureText');
+      if (postureEl && alertObj?.message) {
+        postureEl.innerText = alertObj.message;
+      }
+      if (alertObj?.type === 'camera' && Date.now() - this.lastAlertTimestamp >= this.alertCooldownMs) {
+        this.showCoachingAlert({
+          pill: "CAMERA CONTACT",
+          rule: "RULE #09",
+          priority: "PRESENCE • PRIORITY: MEDIUM",
+          headline: "Look toward the camera lens.",
+          desc: "Sustained gaze away from the webcam weakens executive connection during remote briefings and recordings.",
+          instruction: "Anchor your eyes on the camera lens when delivering key takeaways and numbers.",
+          flawDesc: "Center-frame camera orientation dropped for ~2 seconds.",
+          coachPrompt: "Restate your takeaway while looking directly into the camera lens."
+        });
+      }
+    };
   }
 
   bindEvents() {

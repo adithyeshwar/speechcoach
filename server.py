@@ -15,13 +15,14 @@ import time
 import urllib.request
 import urllib.parse
 from datetime import datetime
-from http.server import HTTPServer, SimpleHTTPRequestHandler
+from http.server import HTTPServer, ThreadingHTTPServer, SimpleHTTPRequestHandler
 from pathlib import Path
 
 # Paths
 BASE_DIR = Path(__file__).resolve().parent
 PUBLIC_DIR = BASE_DIR / "public"
 DB_PATH = BASE_DIR / "storypulse.db"
+CONFIG_PATH = BASE_DIR / "config.json"
 
 
 # ---------------------------------------------------------------------------
@@ -29,30 +30,37 @@ DB_PATH = BASE_DIR / "storypulse.db"
 # ---------------------------------------------------------------------------
 
 def get_gemini_api_key():
-    key = os.environ.get("GEMINI_API_KEY")
+    def _clean_key(val):
+        k = (val or "").strip()
+        if not k or k == "YOUR_GEMINI_API_KEY_HERE" or k.startswith("test_key"):
+            return ""
+        return k
+
+    key = _clean_key(os.environ.get("GEMINI_API_KEY"))
     if key:
-        return key.strip()
+        return key
     try:
         conn = get_db()
         cursor = conn.cursor()
         cursor.execute("SELECT value FROM config WHERE key = 'gemini_api_key'")
         row = cursor.fetchone()
         conn.close()
-        if row and row["value"]:
-            return row["value"].strip()
+        if row:
+            key = _clean_key(row["value"])
+            if key:
+                return key
     except Exception:
         pass
     try:
-        config_path = BASE_DIR / "config.json"
-        if config_path.exists():
-            with open(config_path, "r") as f:
+        if CONFIG_PATH.exists():
+            with open(CONFIG_PATH, "r") as f:
                 data = json.load(f)
-                return data.get("gemini_api_key", "").strip()
+                return _clean_key(data.get("gemini_api_key"))
     except Exception:
         pass
     return ""
 
-def call_gemini_api(prompt, system_instruction=None, model="gemini-2.5-flash"):
+def call_gemini_api(prompt, system_instruction=None, model="gemini-2.5-flash", response_mime_type=None):
     """
     Calls Gemini REST API. Gracefully returns None on timeout, offline, or sandbox restriction.
     """
@@ -65,12 +73,15 @@ def call_gemini_api(prompt, system_instruction=None, model="gemini-2.5-flash"):
 
     for m in models_to_try:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent?key={api_key}"
+        gen_cfg = {
+            "temperature": 0.7,
+            "maxOutputTokens": 1024
+        }
+        if response_mime_type:
+            gen_cfg["responseMimeType"] = response_mime_type
         payload_data = {
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {
-                "temperature": 0.7,
-                "maxOutputTokens": 1024
-            }
+            "generationConfig": gen_cfg
         }
         if system_instruction:
             payload_data["systemInstruction"] = {
@@ -84,7 +95,7 @@ def call_gemini_api(prompt, system_instruction=None, model="gemini-2.5-flash"):
                 data=req_data,
                 headers={"Content-Type": "application/json"}
             )
-            with urllib.request.urlopen(req, timeout=5) as response:
+            with urllib.request.urlopen(req, timeout=8) as response:
                 if response.status == 200:
                     res_json = json.loads(response.read().decode("utf-8"))
                     candidates = res_json.get("candidates", [])
@@ -92,10 +103,22 @@ def call_gemini_api(prompt, system_instruction=None, model="gemini-2.5-flash"):
                         parts = candidates[0].get("content", {}).get("parts", [])
                         if parts:
                             return parts[0].get("text", "").strip()
-        except Exception as e:
-            # Network blocked by sandbox or offline; fallback to internal engine
+        except Exception:
+            # Network blocked by sandbox, invalid key, or offline; fallback to internal engine
             continue
     return None
+
+def call_gemini_json(prompt, system_instruction=None, model="gemini-2.5-flash"):
+    """Requests structured JSON from Gemini and returns parsed dict or None."""
+    raw = call_gemini_api(prompt, system_instruction=system_instruction, model=model, response_mime_type="application/json")
+    if not raw:
+        return None
+    cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw.strip(), flags=re.IGNORECASE)
+    try:
+        parsed = json.loads(cleaned)
+        return parsed if isinstance(parsed, dict) else None
+    except Exception:
+        return None
 
 # ---------------------------------------------------------------------------
 # Database Initialization & Helpers
@@ -402,6 +425,29 @@ def evaluate_story_lab(transcript, duration_seconds=0):
         "prompt": "Retell this exact story in under 45 seconds. Mention: (1) The specific problem, (2) The breakthrough observation, and (3) The concrete lesson. Omit all minor timeline details."
     }
 
+    ai_story = call_gemini_json(
+        prompt=(
+            f"Analyze this technical story transcript and return JSON with keys: "
+            f"strongest_moment, attention_drop_moment, suggested_opening, suggested_ending, "
+            f"improved_version (with Hook/Context/Tension/Turn/Meaning/Callback bullets preserving the speaker's natural voice), "
+            f"and focused_drill ({{title, focus, prompt}}).\n\nTranscript:\n{text}"
+        ),
+        system_instruction="You are StoryPulse, a direct executive storytelling coach. Cite concrete specifics from the transcript without corporate fluff."
+    ) if len(text.split()) >= 12 else None
+
+    if ai_story:
+        strongest_moment = ai_story.get("strongest_moment") or strongest_moment
+        attention_drop_moment = ai_story.get("attention_drop_moment") or attention_drop_moment
+        suggested_opening = ai_story.get("suggested_opening") or suggested_opening
+        suggested_ending = ai_story.get("suggested_ending") or suggested_ending
+        improved_version = ai_story.get("improved_version") or improved_version
+        if isinstance(ai_story.get("focused_drill"), dict):
+            focused_drill = {
+                "title": ai_story["focused_drill"].get("title", focused_drill["title"]),
+                "focus": ai_story["focused_drill"].get("focus", focused_drill["focus"]),
+                "prompt": ai_story["focused_drill"].get("prompt", focused_drill["prompt"]),
+            }
+
     return {
         "telemetry": telemetry,
         "framework_evaluation": {
@@ -482,6 +528,26 @@ def generate_wit_options(input_statement, context_tag="technical_escalation"):
     warning = ""
     if any(w in statement.lower() for w in ["p1", "outage", "crashed", "data loss", "legal", "sla"]):
         warning = "CAUTION: This topic indicates an active production crisis or SLA breach. Use only safe understated humor after the immediate fix is established, never while the customer is in panic mode."
+
+    ai_wit = call_gemini_json(
+        prompt=(
+            f"Context: {context_tag}\nStatement: {statement}\n"
+            f"Return JSON with keys safe_professional, lightly_witty, bolder "
+            f"(each {{version, archetype, why_it_works}}) and warning (string). "
+            f"Never mock customers, colleagues, or protected attributes."
+        ),
+        system_instruction="You are StoryPulse Wit Lab. Teach natural, grounded conversational wit using observation, understatement, contrast, and analogy."
+    ) if len(statement) >= 10 else None
+
+    if ai_wit and all(isinstance(ai_wit.get(k), dict) for k in ("safe_professional", "lightly_witty", "bolder")):
+        return {
+            "original_input": statement,
+            "archetypes_available": WIT_ARCHETYPES,
+            "safe_professional": ai_wit["safe_professional"],
+            "lightly_witty": ai_wit["lightly_witty"],
+            "bolder": ai_wit["bolder"],
+            "warning": warning or ai_wit.get("warning") or "Appropriate for collaborative technical syncs, retrospectives, or status updates."
+        }
 
     return {
         "original_input": statement,
@@ -652,6 +718,22 @@ def simulate_roleplay_turn(persona_id, conversation_history, user_message, inter
             simulated_response = "That still sounds very technical with memory buffers and zero-copy semantics. How do I explain the ROI to my VP of Finance?"
             coaching_tip = "Translate technical features (in-memory zero-copy) into business outcomes (5x lower compute bill and sub-second dashboard rendering)."
 
+    recent_turns = conversation_history[-6:] if conversation_history else []
+    ai_roleplay = call_gemini_json(
+        prompt=(
+            f"Persona: {persona['name']}\nPersonality: {persona['personality']}\n"
+            f"Scenario: {persona['context']}\nCriteria: {', '.join(persona['evaluation_criteria'])}\n"
+            f"Interruption mode: {interruption_mode}\nRecent turns: {json.dumps(recent_turns)}\n"
+            f"Latest user reply: {user_text}\n"
+            f"Return JSON with simulated_response (realistic, non-sycophantic) and coaching_tip (direct evidence-based critique)."
+        ),
+        system_instruction="Simulate high-stakes enterprise customer and stakeholder conversations realistically."
+    ) if len(words) >= 4 else None
+
+    if ai_roleplay and ai_roleplay.get("simulated_response") and ai_roleplay.get("coaching_tip"):
+        simulated_response = ai_roleplay["simulated_response"]
+        coaching_tip = ai_roleplay["coaching_tip"]
+
     return {
         "persona": persona["name"],
         "turn": turn_count,
@@ -739,6 +821,18 @@ def generate_presentation_report(transcript, duration_seconds, telemetry, vision
             "short_drill": "The 30-Second Analogy Pivot Drill.",
             "improved_example": "'Think of reflection acceleration like pre-cooking the base sauce for a restaurant: when orders come in, you assemble the dish in seconds instead of cooking from scratch.'"
         })
+
+    ai_pres = call_gemini_json(
+        prompt=(
+            f"Telemetry: WPM={wpm}, Fillers/min={fpm}, AvgSentLen={telemetry.get('avg_sentence_len')}, "
+            f"Analogies={telemetry.get('analogy_count')}\nTranscript:\n{text[:2500]}\n"
+            f"Return JSON with top_improvements (array of up to 3 objects with dimension, observation, evidence, why_it_affects_audience, exact_correction, short_drill, improved_example)."
+        ),
+        system_instruction="You are StoryPulse. Provide direct, evidence-based speaking feedback citing transcript excerpts."
+    ) if len(text.split()) >= 15 else None
+
+    if ai_pres and isinstance(ai_pres.get("top_improvements"), list) and len(ai_pres["top_improvements"]) >= 1:
+        top_improvements = ai_pres["top_improvements"][:3]
 
     # 14-Dimension Scorecard
     scorecard = {
@@ -850,6 +944,13 @@ class StoryPulseHandler(SimpleHTTPRequestHandler):
         self.directory = str(PUBLIC_DIR)
         super().__init__(*args, **kwargs)
 
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
     def do_GET(self):
         url_parts = urllib.parse.urlparse(self.path)
         path = url_parts.path
@@ -928,7 +1029,11 @@ class StoryPulseHandler(SimpleHTTPRequestHandler):
             self.send_json({"baselines": baselines})
             return
 
-        # Explicit static file serving from PUBLIC_DIR
+        if path.startswith("/api/"):
+            self.send_json({"error": "Endpoint not found"}, status=404)
+            return
+
+        # Explicit static file serving from PUBLIC_DIR with path-traversal guard
         clean_path = path.lstrip("/")
         if not clean_path or clean_path == "index.html":
             target_file = PUBLIC_DIR / "index.html"
@@ -945,9 +1050,17 @@ class StoryPulseHandler(SimpleHTTPRequestHandler):
             target_file = PUBLIC_DIR / clean_path
             content_type = "text/plain; charset=utf-8"
 
-        if target_file.is_file():
+        try:
+            resolved_public = PUBLIC_DIR.resolve()
+            resolved_target = target_file.resolve()
+            resolved_target.relative_to(resolved_public)
+        except ValueError:
+            self.send_error(403, "Forbidden")
+            return
+
+        if resolved_target.is_file():
             try:
-                with open(target_file, "rb") as f:
+                with open(resolved_target, "rb") as f:
                     file_content = f.read()
                 self.send_response(200)
                 self.send_header("Content-Type", content_type)
@@ -960,7 +1073,7 @@ class StoryPulseHandler(SimpleHTTPRequestHandler):
                 self.send_error(500, f"Error reading static file: {e}")
                 return
 
-        super().do_GET()
+        self.send_error(404, "File not found")
 
     def do_POST(self):
         url_parts = urllib.parse.urlparse(self.path)
@@ -980,7 +1093,7 @@ class StoryPulseHandler(SimpleHTTPRequestHandler):
                 c.execute("INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)", ('gemini_api_key', api_key))
                 conn.commit()
                 conn.close()
-                with open(BASE_DIR / "config.json", "w") as f:
+                with open(CONFIG_PATH, "w") as f:
                     json.dump({"gemini_api_key": api_key}, f, indent=2)
             self.send_json({"status": "saved"})
             return
@@ -1090,7 +1203,7 @@ class StoryPulseHandler(SimpleHTTPRequestHandler):
 def run_server(host="127.0.0.1", port=8765):
     init_db()
     server_address = (host, port)
-    httpd = HTTPServer(server_address, StoryPulseHandler)
+    httpd = ThreadingHTTPServer(server_address, StoryPulseHandler)
     print(f"==================================================")
     print(f" StoryPulse Personal AI Communication Coach Online ")
     print(f" User: Adithya (Product Support Engineer @ Dremio)    ")
